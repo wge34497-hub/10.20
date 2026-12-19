@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>万载航 WAN ZAIHANG · 导演作品集 2026</title><link rel="stylesheet" href="style.css">
+<body>
+<section id="home">
+<video id="loop" playsinline muted loop poster="cover.jpg" src="intro.mp4"></video>
+<header><a class="logo" href="#home">WZH<i></i></a><nav><a href="#work">作品</a><a href="#craft">幕后</a><a href="#bio">关于</a></nav><a href="#contact">联系我　↗</a></header>
+<div class="hero"><div><div class="credit"><i></i> 万载航　/　AI 漫剧导演 · 编剧 · 剪辑</div><h1>WAN ZAIHANG</h1></div>
+<button id="play" onclick="watch('reel','导演混剪')"><b>▶</b><span>播放混剪<small>SHOWREEL　04:21</small></span></button></div>
+<div class="track"><button id="pause" aria-label="暂停片头">Ⅱ</button><span id="now"></span><div id="stripes"></div><span>2026</span></div>
+</section>
+<main id="work"><div class="eyebrow">01　 /　 FILMOGRAPHY</div><div class="row"><h2>影像与视觉作品</h2><div id="filter"></div></div><div id="cards"></div></main>
+<section id="craft"><div class="eyebrow">02　 /　 DIRECTOR’S NOTES</div><h2>小禾变了模样，怎么认出他？</h2>
+<div class="split"><div><img id="sheet" src="img/1.webp" alt="小禾角色设定"><div id="switch"><button aria-pressed="true" onclick="change(0)">人间 · 牧童</button><button onclick="change(1)">异界 · 羊妖</button><button onclick="change(2)">八镜分镜表</button></div></div>
+<aside><h3>《我本吉祥》创作手记</h3><p>我想从孩子的眼睛看一句老话。「十羊九不全」到底是谁说的？小禾跟着萤火走进异界，听鼠仙讲出另一个版本。</p><p>小禾长出了卷角和羊蹄。我留下他头上的红绳，衣服也沿用原来的配色。这样即使不加台词，观众也能一眼认出他。</p><p>村庄用黄昏的暖金，祠堂和渡口落在月光的幽蓝里。每次颜色变化，都在告诉观众小禾走到了哪里。</p><button class="link" onclick="watch('lucky','我本吉祥')">▶　观看短片　04:58</button></aside></div></section>
+<section id="bio"><div class="eyebrow">03　 /　 PROFILE</div><div class="split"><div><h2>万载航</h2><p>山东青年政治学院 · 数字媒体艺术本科 · 2027 届</p><p>我从旧书市拍起，第一部实拍短片叫《子曰》。现在做 AI 动画和商业漫剧，我依然习惯先画分镜，想清楚观众第一眼看哪里，什么时候该切到人物的脸。</p><div class="docs"><a href="resume.pdf" target="_blank">个人简历 PDF ↗</a><a href="book.pdf" target="_blank">导演作品集 PDF ↗</a></div></div>
+<div><h3>实习与项目经历</h3><p>2026.06 — 11　华策影视<br>参与鸣唐影视、智象未来合作项目及国际部《花小呆》短视频制作。</p><p>2026.10 — 11　风采动漫<button style="text-decoration:underline" onclick="detail(3)">《爱丽丝》↗</button><br>参与第 1 至 6 集制作，每集负责约 15 个镜头，独立完成全部 6 集粗剪。</p><p>2025.11　济南大择传媒<br>参与《日夜妄想》分镜贴图、合成和部分镜头的视频生成。</p></div></div></section>
+<footer id="contact"><div class="eyebrow">04　 /　 联系合作</div><a class="email" href="mailto:20199118032@qq.com">20199118032@qq.com ↗</a><div class="row">© WAN ZAIHANG 2026<a href="#home">回到顶部 ↑</a></div></footer>
+<dialog id="case"><div class="bar"><span>PROJECT　/　作品档案</span><button onclick="panel.close()" aria-label="关闭项目">×</button></div><div id="story"></div></dialog>
+<dialog id="cinema"><div class="bar"><span id="movie"></span><button onclick="cinema.close()" aria-label="退出播放">×</button></div><video id="player" controls playsinline></video></dialog>
+<dialog id="large"><div class="bar"><span>IMAGE　/　细节</span><button onclick="large.close()" aria-label="关闭图片">×</button></div><img alt="作品细节"></dialog>
+<script src="site.js"></script></body></html>

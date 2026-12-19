@@ -1,0 +1,58 @@
+const data=[["星辰勘探计划", "导演作品", "导演、独立制作", "好创意 · 国家级三等奖", "stellar", "02:42", [31, 32, 21, 22], "一艘飞船、一位宇航员、一台名为「泰山号」的机甲。我独立完成概念设计、分镜预演、视频生成、剪辑和调色。", "先用三视图确定机甲的结构，再用九宫格预演座舱表演和沙漠交战。我在 Hyperframes 中批量生成资产，用 Seedance 生成视频，最后在 DaVinci Resolve 中统一调色。成片发布于抖音和 B 站。"],
+ ["我本吉祥", "导演作品", "导演、编剧、剪辑", "好创意 · 国家级二等奖", "lucky", "04:58", [16, 12, 11, 17, 14, 15], "牧童小禾误入异界，从鼠仙口中听到一段被误传的民谣。我统筹 3 人团队，主导原创剧本、分镜和视觉风格，参与角色与场景生成并负责剪辑，半个月完成短片。", "把景别、运镜、音效和时长写进分镜表。小禾跨越两个世界时，场景由暖转冷，发结始终是红色。"],
+ ["陛下请入赘", "商业项目", "分镜设计、分集制作", "个人交付 11 集 · 约 22 分钟", "palace", "01:36", [130, 164, 165, 52, 47, 51, 81, 78], "鸣唐影视《陛下请入赘》（原名《金屋藏帝》），2026 年 9 月上线。全剧 80 集，红果热度值 3971 万，累计收藏 1.6 万。我独立交付其中 11 集 9:16 竖屏成片，合计约 22 分钟。", "我把剧本拆成场次，逐镜设计景别、运镜与表演，再按导演审核过的分镜制作资产、生成视频和剪辑。第 27 集里，双人镜头先交代两人的距离，再切到攥住衣襟的手、抚过脸颊的手指和对方的眼神。"],
+ ["爱丽丝", "商业项目", "分镜提示词设计、整集粗剪", "独立完成 6 集粗剪", "alice", "00:30", [120, 126, 127, 128, 121, 124, 122, 123, 140, 141, 142, 143, 144, 145], "风采动漫 · 2026.10 — 11。我参与第 1 至 6 集动画制作，单集约 3 分钟，每集约 3 人协作。我每集负责约 15 个镜头，逐镜编写和修订分镜提示词，核对人物动作和前后镜头的衔接。", "我汇总团队素材，独立完成全部 6 集的粗剪，负责镜头组接与节奏调整。这里选取第 4 集粗剪的 30 秒，镜头从纸上跳动的蜡笔切到同学们的反应，再回到爱丽丝。"],
+ ["一笔封寒", "导演作品", "导演、独立制作", "60 分钟限时创作", "ice", "00:57", [40, 37, 38, 39, 41, 42], "在一小时内完成分镜、角色设计、视频生成和剪辑。无尘与玉玲珑的交手，发生在一片几乎没有遮挡的冰面上。", "在冰面上用金色笔锋和蓝色冰层区分攻守，让观众能跟上两人的位置变化。部分镜头用于华策影视产教融合基地对外宣传片。"],
+ ["花小呆", "商业项目", "脚本策划、AI 资产生成、剪辑与调色", "独立制作约 10 条", "bee", "00:43", [159, 156, 150, 151, 152, 153, 154, 155, 92], "《花小呆的晒太阳时间》里，花小呆跟着白蝴蝶钻进花丛，转眼被一群蜜蜂追着跑。它躲进草堆，等蜂群飞过，才小心翼翼地探出头。", "在华策影视国际部一个月的考核期内，我独立制作约 10 条短视频，建立角色参考图库和风格规范。截至 2026 年 12 月，《花小呆》抖音账号累计获赞 8.9 万，粉丝 1.2 万。"],
+ ["TenCoco", "商业项目", "素材筛选、剪辑、外语字幕与配乐", "海外广告选片", "gel", "00:17", [95, 93, 94], "这是为智象未来制作的海外广告选片之一。先用指甲特写展示涂色效果，再让观众看到刷头、涂抹过程和整套色号。", "我为 TenCoco 等品牌共制作 20 条 9:16 竖屏广告，单条约 9 至 19 秒，总时长约 4 分 31 秒。"],
+ ["剃须刀 TVC", "商业项目", "动态视觉、产品视觉", "产品广告", "shave", "00:15", [46, 43, 44, 45], "用十五秒讲清楚刀网如何接触皮肤，又如何面对水流。", "以水珠的落点引导视线，再切到贴肤特写。把冷灰色留给金属，让皮肤的暖色成为对照。"],
+ ["子曰", "导演作品", "编剧、导演、剪辑", "实拍短片 · 导演处女作", "", "", [103, 101, 102, 104], "大一时，我拍了一位旧书店老板面对互联网时代的故事。旧书市里，什么在变，又有什么被留下？", "为三天拍摄准备了人物小传、通告单和 11 页分镜。用书摊全景交代环境，再靠近翻书的人。"],
+ ["日夜妄想", "商业项目", "贴图、合成、部分图生视频", "红果短剧 · 全剧 99 集", "", "", [34, 33, 35], "济南大择传媒实习项目。我负责分镜画面的贴图与合成，并参与部分镜头的图生视频制作。全剧红果热度值 1551 万，收藏人数 1 万。", "我也参与了角色一致性和开篇节奏的复盘。双人对话切入近景时，重点检查人物造型、视线和受光能否接得上。"],
+ ["屿息 YUXI", "视觉设计", "品牌视觉识别", "香氛品牌", "", "", [110, 109, 111], "把一座岛和一阵风装进椭圆形的标志。", "下半部是陆地，上半部的三条曲线同时代表海风和气味。以雾屿青与浅砂米为主色，延展到明暗两版标识与封面。"],
+ ["翰墨之美", "视觉设计", "信息可视化", "书法主题海报", "", "", [113, 114, 115], "三张海报，从字形、笔法和历史三个方向阅读中国书法。", "将篆隶楷行草放在同一个比较框架中。用地图呈现地域，用笔画图解拆分技法，再以时间轴串起代表人物。"]]
+const $=s=>document.querySelector(s),panel=$('#case'),cinema=$('#cinema'),player=$('#player'),large=$('#large'),film=$('#loop'),img=n=>'img/'+n+'.webp'
+let running=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function sync(){
+ const stop=!running||!!$('dialog[open]')||scrollY>=innerHeight||document.hidden
+ if(stop)film.pause();else film.play().catch(()=>{})
+ $('#pause').textContent=running?'Ⅱ':'▶'
+ $('#pause').ariaLabel=running?'暂停片头':'播放片头'
+}
+$('#pause').onclick=()=>{running=!running;sync()}
+document.addEventListener('visibilitychange',sync)
+new IntersectionObserver(sync).observe(film)
+const sections=['stellar','lucky','palace','alice','ice'].map(src=>data.findIndex(d=>d[4]===src))
+const cut=src=>({palace:'第 27 集',bee:'晒太阳时间',alice:'第 4 集粗剪选段',gel:'广告选片'}[src]||'')
+sections.forEach((n,i)=>$('#stripes').innerHTML+=`<button aria-label="跳到${data[n][0]}片段" onclick="film.currentTime=${i*4}"><em></em></button>`)
+function tick(){
+ let t=film.currentTime/4
+ $('#now').textContent=data[sections[Math.min(4,Math.floor(t))]][0]
+ document.querySelectorAll('em').forEach((e,i)=>e.style.transform='scaleX('+Math.max(0,Math.min(t-i,1))+')')
+}
+film.ontimeupdate=tick;tick();sync()
+function watch(src,title){
+ $('#movie').textContent=title+'　'+cut(src);cinema.showModal();sync()
+ player.src=src+'.mp4';player.play().catch(()=>{})
+}
+cinema.onclose=()=>{player.pause();player.removeAttribute('src');player.load();sync()}
+panel.onclose=large.onclose=sync
+function zoom(src){$('#large img').src=src;large.showModal();large.scrollTop=0;sync()}
+function change(i){
+ $('#sheet').src=img([1,0,2][i]);$('#sheet').alt=['牧童','羊妖','分镜'][i]
+ document.querySelectorAll('#switch button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+}
+$('#sheet').onclick=()=>zoom($('#sheet').src)
+function render(type){
+ $('#filter').innerHTML=['全部','导演作品','商业项目','视觉设计'].map(t=>`<button aria-pressed="${t===type}" onclick="render('${t}')">${t}</button>`).join('')
+ $('#cards').innerHTML=data.map(([title,tag,role,note,src,time,ids],i)=>type==='全部'||tag===type?`<button class="card ${src}" onclick="detail(${i})"><div class="still"><u>${String(i+1).padStart(2,"0")}</u><img loading="lazy" src="${img(ids[0])}" alt=""><label>${src?'▶　'+(cut(src)?cut(src)+'　':'')+time:'项目档案 ↗'}</label></div><div class="row"><h3>${title}</h3><span>${note}</span></div>${role}</button>`:'').join('')
+}
+function detail(i){
+ const [title,tag,role,note,src,time,ids,a,b]=data[i]
+ $('#story').innerHTML=`<div class="eyebrow">${tag}　 /　 ${note}</div><h2>${title}</h2><div class="split"><div><h3>${role}</h3><p>${a}</p><p>${b}</p></div>${src?`<button class="watch ${src}" onclick="watch('${src}','${title}')"><img src="${img(ids[0])}" alt=""><strong>▶　${cut(src)||'播放作品'}　${time}</strong></button>`:''}</div>${src==="palace"?'<div class="sequence">'+[160,161,162,163].map(i=>'<button onclick="zoom(this.firstChild.src)"><img alt="第27集镜头" src="img/'+i+'.webp"></button>').join("")+"</div>":""}${src==="alice"?aliceShots():'<div class="gallery '+src+'">'+ids.slice(src?1:0).map(n=>`<button onclick="zoom('${img(n)}')"><img alt="${title}作品细节" src="${img(n)}"></button>`).join('')+'</div>'}<button class="link"  onclick="detail(${(i+1)%data.length})">下一项目　${data[(i+1)%data.length][0]} →</button>`
+ if(!panel.open)panel.showModal()
+ panel.scrollTop=0;sync()
+}
+render('全部')
+function aliceShots(){
+ return [['第 3 集  /  粗剪镜头',[126,127,128]],['第 4 集  /  从动作切到反应',[121,122,123]],['角色与道具  /  团队参考图',[140,141,142]],['场景  /  教室、文具店与魔法花店',[143,144,145]]].map(([label,shots])=>`<section class="frames"><h3>${label}</h3><div>${shots.map(n=>`<button onclick="zoom(this.firstChild.src)"><img src="${img(n)}" alt="爱丽丝 · ${label}"></button>`).join('')}</div></section>`).join('')
+}
