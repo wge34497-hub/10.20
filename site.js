@@ -156,29 +156,51 @@ function highStream(name,version){
  const total=fullSizes[name]
  let closed=false,parser,offset=0,next=0,flushed=false,ended=false,busy=false
  const fallback=()=>{if(!closed&&version===revision&&cinema.open)start(true,true)}
- const timeout=setTimeout(fallback,14500)
+ let warm=false
+ const primed=setTimeout(()=>{warm=true;pump()},8500)
+ const timeout=setTimeout(fallback,18000)
  function seek(){
   if(player.currentTime>.15&&(!player.buffered.length||player.currentTime>player.buffered.end(player.buffered.length-1)+.05))fallback()
  }
  release=()=>{
-  closed=true;clearTimeout(timeout);active.forEach(ac=>ac.abort());parts.clear()
+  closed=true;clearTimeout(timeout);clearTimeout(primed);active.forEach(ac=>ac.abort());parts.clear()
   player.removeEventListener('timeupdate',pump);player.removeEventListener('seeking',seek)
   URL.revokeObjectURL(url);player.disableRemotePlayback=false
   if(parser)parser.stop()
  }
- async function get(a,b,attempt=0){
-  const ac=new AbortController()
-  active.add(ac)
-  const timer=setTimeout(()=>ac.abort(),attempt?14000:9000)
-  try{
-   const resp=await fetch(name+'.mp4',{headers:{Range:'bytes='+a+'-'+(b-1)},signal:ac.signal})
-   if(resp.status!==206){ac.abort();fallback();return}
-   const bytes=await resp.arrayBuffer()
-   if(closed)return
-   if(bytes.byteLength!==b-a)throw Error('incomplete range')
-   bytes.fileStart=a;parts.set(a,bytes)
-  }catch(e){if(!closed){if(attempt)fallback();else get(a,b,1)}}
-  finally{clearTimeout(timer);active.delete(ac);pump()}
+ function get(a,b){
+  let done=false,attempts=0
+  const handles=new Set()
+  async function fetchBlock(){
+   if(closed||done||attempts===2)return
+   const ac=new AbortController()
+   active.add(ac);handles.add(ac);attempts++
+   const timer=setTimeout(()=>ac.abort(),attempts===1?10500:13500)
+   try{
+    const resp=await fetch(name+'.mp4',{headers:{Range:'bytes='+a+'-'+(b-1)},signal:ac.signal,cache:attempts>1?'no-store':'default'})
+    if(closed||done){ac.abort();return}
+    if(resp.status===200){ac.abort();fallback();return}
+    if(resp.status!==206)throw Error('range')
+    const data=await resp.arrayBuffer()
+    if(closed||done)return
+    if(data.byteLength!==b-a)throw Error('incomplete')
+    done=true;data.fileStart=a;parts.set(a,data)
+    handles.forEach(h=>{if(h!==ac)h.abort()})
+   }catch(e){
+    if(!closed&&!done&&handles.size===1){
+     if(attempts<2)fetchBlock();else fallback()
+    }
+   }finally{
+    clearTimeout(timer);active.delete(ac);handles.delete(ac);pump()
+   }
+  }
+  fetchBlock()
+  const check=()=>{
+   if(closed||done||attempts!==1)return
+   if(a===offset&&active.size<6)fetchBlock()
+   else setTimeout(check,750)
+  }
+  setTimeout(check,3500)
  }
  function pump(){
   if(busy||closed||ended||media.readyState!=='open')return
@@ -190,16 +212,17 @@ function highStream(name,version){
    }
    if(closed)return
    if(offset===total&&!flushed){flushed=true;parser.flush()}
-   for(const {sb,queue} of tracks)if(!sb.updating&&queue.length)sb.appendBuffer(queue.shift())
+   if(offset>=983040||flushed)warm=true
+   if(warm)for(const {sb,queue} of tracks)if(!sb.updating&&queue.length)sb.appendBuffer(queue.shift())
    if(flushed&&tracks.length&&tracks.every(({sb,queue})=>!sb.updating&&!queue.length)){
     ended=true;media.endOfStream();return
    }
    const ranges=player.buffered
    const ahead=ranges.length?ranges.end(ranges.length-1)-player.currentTime:0
    if(ahead>.2)clearTimeout(timeout)
-   while(ahead<28&&next<total&&parts.size+active.size<4){
+   while(ahead<28&&next<total&&parts.size+active.size<5){
     const a=next
-    next=Math.min(total,a+(a<786432?196608:327680))
+    next=Math.min(total,a+196608)
     get(a,next)
    }
   }catch(e){fallback()}finally{busy=false}
