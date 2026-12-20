@@ -32,3 +32,10 @@ h3{text-wrap:balance}@media(max-width:760px){#story .split h3{font-size:clamp(16
 .still,.watch{background:#242421}
 img[data-src]{color:transparent}
 #story img[data-src]:not(.watch img){aspect-ratio:16/9}
+
+#choose{position:relative;flex:none;margin-left:auto}
+#options{position:absolute;right:6px;top:100%;width:132px;background:#22221f;color:white;box-shadow:0 8px 20px #0005;border:1px solid #ffffff26}
+#options button{font:14px Arial,sans-serif;text-align:left;width:100%;padding:14px 16px;border:0}
+#options button[aria-pressed=true]{color:var(--red)}
+#options button:hover{background:#ffffff0d}
+@media(max-width:420px){#quality{padding:14px 5px;margin-right:5px}#movie{letter-spacing:0}}

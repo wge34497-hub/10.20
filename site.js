@@ -26,7 +26,7 @@ function sync(){
  const stop=!running||!!$('dialog[open]')||scrollY>=innerHeight||document.hidden
  if(stop)film.pause()
  else {
-  if(!film.hasAttribute('src')){film.src='intro-lite.mp4';film.muted=true;if(resumeAt)film.currentTime=resumeAt}
+  if(!film.hasAttribute('src')){film.src='intro.mp4';film.muted=true;if(resumeAt)film.currentTime=resumeAt}
   if(film.paused)film.play().catch(err=>{if(err.name!=='AbortError'){running=false;sync()}})
  }
  $('#pause').textContent=running?'Ⅱ':'▶'
@@ -47,6 +47,7 @@ function tick(){
 }
 film.ontimeupdate=tick;tick();sync()
 const quality=$('#quality'),notice=$('#notice')
+let preferHD=true
 let current='',hd=false,timer,revision=0,pendingTime=0
 function message(label='',action=''){
  clearTimeout(timer)
@@ -57,7 +58,7 @@ function waiting(){
  message()
  timer=setTimeout(()=>{
   if(!cinema.open||player.ended||player.readyState>=3)return
-  message(hd?'高清缓冲中 · 切回流畅':'正在缓冲…',hd?()=>start(false):null)
+  message(hd?'高清缓冲中 · 点此切换省流':'正在缓冲…',hd?()=>start(false):null)
   if(!hd)timer=setTimeout(()=>{if(player.readyState<3)message('加载较慢 · 点击重试',()=>start(false,true))},9000)
  },1800)
 }
@@ -135,17 +136,116 @@ function segmented(name,version){
  player.src=url
  return true
 }
+const fullSizes={alice:8265768,bee:14124136,gel:2825206,ice:17180902,intro:6806031,lucky:37742331,palace:19041003,reel:36391378,shave:3693548,stellar:39019931}
+let engine
+function getEngine(){
+ if(!engine)engine=new Promise((ok,fail)=>{
+  const tag=document.createElement('script')
+  tag.src='mux720.js'
+  tag.onload=()=>window.openMP4?ok(window.openMP4):fail()
+  tag.onerror=()=>{engine=null;fail()}
+  document.head.appendChild(tag)
+ })
+ return engine
+}
+const HSource=window.MediaSource||window.ManagedMediaSource
+if(HSource&&location.protocol.startsWith('http'))window.addEventListener('load',()=>getEngine().catch(()=>{}),{once:true})
+function highStream(name,version){
+ if(!HSource||!window.AbortController||!location.protocol.startsWith('http')||!fullSizes[name])return false
+ const media=new HSource(),url=URL.createObjectURL(media),active=new Set(),parts=new Map(),tracks=[]
+ const total=fullSizes[name]
+ let closed=false,parser,offset=0,next=0,flushed=false,ended=false,busy=false
+ const fallback=()=>{if(!closed&&version===revision&&cinema.open)start(true,true)}
+ const timeout=setTimeout(fallback,14500)
+ function seek(){
+  if(player.currentTime>.15&&(!player.buffered.length||player.currentTime>player.buffered.end(player.buffered.length-1)+.05))fallback()
+ }
+ release=()=>{
+  closed=true;clearTimeout(timeout);active.forEach(ac=>ac.abort());parts.clear()
+  player.removeEventListener('timeupdate',pump);player.removeEventListener('seeking',seek)
+  URL.revokeObjectURL(url);player.disableRemotePlayback=false
+  if(parser)parser.stop()
+ }
+ async function get(a,b,attempt=0){
+  const ac=new AbortController()
+  active.add(ac)
+  const timer=setTimeout(()=>ac.abort(),attempt?14000:9000)
+  try{
+   const resp=await fetch(name+'.mp4',{headers:{Range:'bytes='+a+'-'+(b-1)},signal:ac.signal})
+   if(resp.status!==206){ac.abort();fallback();return}
+   const bytes=await resp.arrayBuffer()
+   if(closed)return
+   if(bytes.byteLength!==b-a)throw Error('incomplete range')
+   bytes.fileStart=a;parts.set(a,bytes)
+  }catch(e){if(!closed){if(attempt)fallback();else get(a,b,1)}}
+  finally{clearTimeout(timer);active.delete(ac);pump()}
+ }
+ function pump(){
+  if(busy||closed||ended||media.readyState!=='open')return
+  busy=true
+  try{
+   while(parser&&parts.has(offset)&&!closed){
+    const data=parts.get(offset)
+    parts.delete(offset);offset+=data.byteLength;parser.appendBuffer(data)
+   }
+   if(closed)return
+   if(offset===total&&!flushed){flushed=true;parser.flush()}
+   for(const {sb,queue} of tracks)if(!sb.updating&&queue.length)sb.appendBuffer(queue.shift())
+   if(flushed&&tracks.length&&tracks.every(({sb,queue})=>!sb.updating&&!queue.length)){
+    ended=true;media.endOfStream();return
+   }
+   const ranges=player.buffered
+   const ahead=ranges.length?ranges.end(ranges.length-1)-player.currentTime:0
+   if(ahead>.2)clearTimeout(timeout)
+   while(ahead<28&&next<total&&parts.size+active.size<4){
+    const a=next
+    next=Math.min(total,a+(a<786432?196608:327680))
+    get(a,next)
+   }
+  }catch(e){fallback()}finally{busy=false}
+ }
+ media.addEventListener('sourceopen',async()=>{
+  if(closed)return
+  try{
+   pump()
+   const open=await getEngine()
+   if(closed)return
+   parser=open(true)
+   parser.onError=fallback
+   parser.onReady=info=>{
+    media.duration=info.duration/info.timescale
+    for(const t of info.tracks){
+     if(!t.video&&!t.audio)continue
+     const mime=(t.video?'video':'audio')+'/mp4; codecs="'+t.codec+'"'
+     const sb=media.addSourceBuffer(mime),track={sb,queue:[]}
+     sb.addEventListener('updateend',pump);sb.addEventListener('error',fallback)
+     tracks.push(track)
+     parser.setSegmentOptions(t.id,track,{nbSamples:24,rapAlignement:false})
+    }
+    for(const init of parser.initializeSegmentation('per-track'))init.user.queue.push(init.buffer)
+    parser.start()
+   }
+   parser.onSegment=(id,track,buf,n)=>{track.queue.push(buf);parser.releaseUsedSamples(id,n)}
+   player.addEventListener('timeupdate',pump);player.addEventListener('seeking',seek)
+   pump()
+  }catch(e){fallback()}
+ },{once:true})
+ player.disableRemotePlayback=true;player.src=url
+ return true
+}
+
+
 function start(high,direct=false){
  const at=pendingTime||player.currentTime||0
  const version=++revision
  if(release){release();release=null}
  hd=high
- quality.textContent=hd?'切换流畅':'切换高清'
- quality.title=hd?'当前为高清':'当前为流畅'
+ quality.textContent=hd?'高清 720p ▾':'省流 ▾'
+ quality.title='选择画质';menu(false)
  pendingTime=at
  player.onloadedmetadata=()=>{if(at>0)player.currentTime=Math.min(at,player.duration-.1);pendingTime=0}
  let usingSegments=false
- if(!hd&&!direct&&!at){try{usingSegments=segmented(current,version)}catch(e){if(release){release();release=null}}}
+ if(!direct&&!at){try{usingSegments=hd?highStream(current,version):segmented(current,version)}catch(e){if(release){release();release=null}}}
  if(!usingSegments)player.src=current+(hd?'':'-lite')+'.mp4'
  waiting()
  player.play().catch(e=>{
@@ -156,14 +256,27 @@ function start(high,direct=false){
 player.onwaiting=waiting
 player.onplaying=()=>message()
 player.onerror=()=>{if(!cinema.open||!player.hasAttribute('src'))return
- if(hd||release)start(false,true)
+ if(release)start(hd,true)
+ else if(hd)message('高清加载失败 · 点此切换省流',()=>start(false))
  else message('加载失败 · 点击重试',()=>start(false))
 }
-quality.onclick=()=>start(!hd)
+const options=$('#options')
+function menu(show){
+ options.hidden=!show;quality.setAttribute('aria-expanded',String(show))
+ options.querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===(hd?0:1))))
+}
+quality.onclick=()=>menu(options.hidden)
+options.onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ preferHD=b.dataset.mode==='high';menu(false)
+ if(hd!==preferHD||player.error)start(preferHD)
+}
+cinema.addEventListener('pointerdown',e=>{if(!e.target.closest('#choose'))menu(false)})
 function watch(src,title){
  $('#movie').textContent=title+'　'+cut(src);cinema.showModal();sync()
  if(film.hasAttribute('src')){resumeAt=film.currentTime;stopMedia(film)}
- current=src;pendingTime=0;start(false)
+ current=src;pendingTime=0;start(preferHD)
 }
 cinema.onclose=()=>{
  revision++;if(release){release();release=null}message();stopMedia(player)
