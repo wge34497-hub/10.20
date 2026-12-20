@@ -58,18 +58,95 @@ function waiting(){
  timer=setTimeout(()=>{
   if(!cinema.open||player.ended||player.readyState>=3)return
   message(hd?'高清缓冲中 · 切回流畅':'正在缓冲…',hd?()=>start(false):null)
-  if(!hd)timer=setTimeout(()=>{if(player.readyState<3)message('加载较慢 · 点击重试',()=>start(false))},9000)
+  if(!hd)timer=setTimeout(()=>{if(player.readyState<3)message('加载较慢 · 点击重试',()=>start(false,true))},9000)
  },1800)
 }
-function start(high){
+const sizes={"alice":748961,"bee":1114154,"gel":395569,"ice":1473242,"lucky":7659786,"palace":2494865,"reel":6552740,"shave":345704,"stellar":4104022}
+const durations={alice:30,bee:42.66,gel:17.32,ice:57.07,lucky:298.45,palace:95.95,reel:260.81,shave:15.07,stellar:161.54}
+let release=null
+function segmented(name,version){
+ const Source=window.MediaSource||window.ManagedMediaSource
+ const codec='video/mp4; codecs="avc1.4d401e,mp4a.40.2"'
+ if(!Source||!Source.isTypeSupported(codec)||!window.AbortController||!location.protocol.startsWith('http')||!sizes[name])return false
+ const ms=new Source(),url=URL.createObjectURL(ms),active=new Set(),chunks=new Map()
+ let stopped=false,sb,next=0,cursor=0
+ const total=sizes[name]
+ const native=()=>{if(!stopped&&version===revision&&cinema.open)start(false,true)}
+ const watchdog=setTimeout(native,12500)
+ function stop(){
+  stopped=true;clearTimeout(watchdog)
+  active.forEach(ac=>ac.abort());active.clear();chunks.clear()
+  URL.revokeObjectURL(url)
+  player.removeEventListener('timeupdate',pump)
+  player.removeEventListener('seeking',seek)
+  player.disableRemotePlayback=false
+ }
+ function seek(){
+  if(!stopped&&player.currentTime>0&&(!player.buffered.length||player.currentTime>player.buffered.end(player.buffered.length-1)))native()
+ }
+ async function get(a,b,attempt=0){
+  const ctl=new AbortController()
+  active.add(ctl)
+  let timeout=setTimeout(()=>ctl.abort(),attempt?12500:8200)
+  try{
+   const response=await fetch('stream/'+name+'.mp4',{headers:{Range:'bytes='+a+'-'+(b-1)},signal:ctl.signal})
+   if(response.status!==206){ctl.abort();native();return}
+   const bytes=await response.arrayBuffer()
+   if(stopped)return
+   if(bytes.byteLength!==b-a)throw Error('partial')
+   chunks.set(a,bytes)
+  }catch(e){
+   if(!stopped){if(attempt)native();else get(a,b,1)}
+  }finally{
+   clearTimeout(timeout);active.delete(ctl);pump()
+  }
+ }
+ function pump(){
+  if(stopped||!sb||ms.readyState!=='open')return
+  try{
+   if(!sb.updating&&chunks.has(cursor)){
+    const block=chunks.get(cursor);chunks.delete(cursor)
+    sb.appendBuffer(block);cursor+=block.byteLength
+   }
+   if(!sb.updating&&cursor===total){ms.endOfStream();return}
+   const ahead=sb.buffered.length?sb.buffered.end(sb.buffered.length-1)-player.currentTime:0
+   if(ahead>0)clearTimeout(watchdog)
+   while(ahead<45&&next<total&&active.size+chunks.size<3){
+    let a=next
+    next=Math.min(total,a+(a?147456:114688))
+    get(a,next)
+   }
+  }catch(e){native()}
+ }
+ release=stop
+ player.disableRemotePlayback=true
+ ms.addEventListener('sourceopen',()=>{
+  if(stopped||sb)return
+  try{
+   sb=ms.addSourceBuffer(codec)
+   ms.duration=durations[name]
+   sb.addEventListener('updateend',pump)
+   sb.addEventListener('error',native)
+   player.addEventListener('timeupdate',pump)
+   player.addEventListener('seeking',seek)
+   pump()
+  }catch(e){native()}
+ },{once:true})
+ player.src=url
+ return true
+}
+function start(high,direct=false){
  const at=pendingTime||player.currentTime||0
  const version=++revision
+ if(release){release();release=null}
  hd=high
  quality.textContent=hd?'切换流畅':'切换高清'
  quality.title=hd?'当前为高清':'当前为流畅'
  pendingTime=at
  player.onloadedmetadata=()=>{if(at>0)player.currentTime=Math.min(at,player.duration-.1);pendingTime=0}
- player.src=current+(hd?'':'-lite')+'.mp4'
+ let usingSegments=false
+ if(!hd&&!direct&&!at){try{usingSegments=segmented(current,version)}catch(e){if(release){release();release=null}}}
+ if(!usingSegments)player.src=current+(hd?'':'-lite')+'.mp4'
  waiting()
  player.play().catch(e=>{
   if(version!==revision||e.name==='AbortError'||player.error)return
@@ -79,7 +156,7 @@ function start(high){
 player.onwaiting=waiting
 player.onplaying=()=>message()
 player.onerror=()=>{if(!cinema.open||!player.hasAttribute('src'))return
- if(hd)start(false)
+ if(hd||release)start(false,true)
  else message('加载失败 · 点击重试',()=>start(false))
 }
 quality.onclick=()=>start(!hd)
@@ -89,7 +166,7 @@ function watch(src,title){
  current=src;pendingTime=0;start(false)
 }
 cinema.onclose=()=>{
- revision++;message();stopMedia(player)
+ revision++;if(release){release();release=null}message();stopMedia(player)
  detach(document);observe(document);sync()
 }
 panel.onclose=()=>{detach(panel);sync()}
