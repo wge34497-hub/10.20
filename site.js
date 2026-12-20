@@ -11,48 +11,110 @@ const data=[["星辰勘探计划", "导演作品", "导演、独立制作", "好
  ["屿息 YUXI", "视觉设计", "品牌视觉识别", "香氛品牌", "", "", [110, 109, 111], "把一座岛和一阵风装进椭圆形的标志。", "下半部是陆地，上半部的三条曲线同时代表海风和气味。以雾屿青与浅砂米为主色，延展到明暗两版标识与封面。"],
  ["翰墨之美", "视觉设计", "信息可视化", "书法主题海报", "", "", [113, 114, 115], "三张海报，从字形、笔法和历史三个方向阅读中国书法。", "将篆隶楷行草放在同一个比较框架中。用地图呈现地域，用笔画图解拆分技法，再以时间轴串起代表人物。"]]
 const $=s=>document.querySelector(s),panel=$('#case'),cinema=$('#cinema'),player=$('#player'),large=$('#large'),film=$('#loop'),img=n=>'img/'+n+'.webp'
-let running=!matchMedia('(prefers-reduced-motion: reduce)').matches
+const mobile=matchMedia('(max-width: 760px), (pointer:coarse)').matches||/MicroMessenger|Android|iPhone|iPad/i.test(navigator.userAgent)||navigator.connection?.saveData
+const lazy='IntersectionObserver' in window?new IntersectionObserver(entries=>{
+ for(const e of entries)if(e.isIntersecting&&e.target.isConnected&&!cinema.open)reveal(e.target)
+},{rootMargin:'80px 0px'}):null
+function reveal(el){lazy?.unobserve(el);if(el.dataset.src){el.src=el.dataset.src;delete el.dataset.src}}
+function observe(root){root.querySelectorAll('img[data-src]').forEach(el=>lazy?lazy.observe(el):reveal(el))}
+function detach(root){root.querySelectorAll('img[data-src]').forEach(el=>lazy?.unobserve(el))}
+const thumb=n=>mobile?'sm/'+n+'.webp':img(n)
+let running=!mobile&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+let resumeAt=0
+function stopMedia(el){el.pause();el.removeAttribute('src');el.load()}
 function sync(){
  const stop=!running||!!$('dialog[open]')||scrollY>=innerHeight||document.hidden
- if(stop)film.pause();else film.play().catch(()=>{})
+ if(stop)film.pause()
+ else {
+  if(!film.hasAttribute('src')){film.src='intro-lite.mp4';film.muted=true;if(resumeAt)film.currentTime=resumeAt}
+  if(film.paused)film.play().catch(err=>{if(err.name!=='AbortError'){running=false;sync()}})
+ }
  $('#pause').textContent=running?'Ⅱ':'▶'
- $('#pause').ariaLabel=running?'暂停片头':'播放片头'
+ $('#pause').setAttribute('aria-label',running?'暂停片头':'播放片头')
 }
+function jump(t){running=true;resumeAt=t;sync();film.currentTime=t}
 $('#pause').onclick=()=>{running=!running;sync()}
 document.addEventListener('visibilitychange',sync)
-new IntersectionObserver(sync).observe(film)
+if(lazy)new IntersectionObserver(sync).observe(film)
+
 const sections=['stellar','lucky','palace','alice','ice'].map(src=>data.findIndex(d=>d[4]===src))
 const cut=src=>({palace:'第 27 集',bee:'晒太阳时间',alice:'第 4 集粗剪选段',gel:'广告选片'}[src]||'')
-sections.forEach((n,i)=>$('#stripes').innerHTML+=`<button aria-label="跳到${data[n][0]}片段" onclick="film.currentTime=${i*4}"><em></em></button>`)
+sections.forEach((n,i)=>$('#stripes').innerHTML+=`<button aria-label="跳到${data[n][0]}片段" onclick="jump(${i*4})"><em></em></button>`)
 function tick(){
  let t=film.currentTime/4
  $('#now').textContent=data[sections[Math.min(4,Math.floor(t))]][0]
  document.querySelectorAll('em').forEach((e,i)=>e.style.transform='scaleX('+Math.max(0,Math.min(t-i,1))+')')
 }
 film.ontimeupdate=tick;tick();sync()
+const quality=$('#quality'),notice=$('#notice')
+let current='',hd=false,timer,revision=0,pendingTime=0
+function message(label='',action=''){
+ clearTimeout(timer)
+ notice.textContent=label;notice.hidden=!label;notice.disabled=!action
+ notice.onclick=action||null
+}
+function waiting(){
+ message()
+ timer=setTimeout(()=>{
+  if(!cinema.open||player.ended||player.readyState>=3)return
+  message(hd?'高清缓冲中 · 切回流畅':'正在缓冲…',hd?()=>start(false):null)
+  if(!hd)timer=setTimeout(()=>{if(player.readyState<3)message('加载较慢 · 点击重试',()=>start(false))},9000)
+ },1800)
+}
+function start(high){
+ const at=pendingTime||player.currentTime||0
+ const version=++revision
+ hd=high
+ quality.textContent=hd?'切换流畅':'切换高清'
+ quality.title=hd?'当前为高清':'当前为流畅'
+ pendingTime=at
+ player.onloadedmetadata=()=>{if(at>0)player.currentTime=Math.min(at,player.duration-.1);pendingTime=0}
+ player.src=current+(hd?'':'-lite')+'.mp4'
+ waiting()
+ player.play().catch(e=>{
+  if(version!==revision||e.name==='AbortError'||player.error)return
+  message('点击继续播放',()=>start(hd))
+ })
+}
+player.onwaiting=waiting
+player.onplaying=()=>message()
+player.onerror=()=>{if(!cinema.open||!player.hasAttribute('src'))return
+ if(hd)start(false)
+ else message('加载失败 · 点击重试',()=>start(false))
+}
+quality.onclick=()=>start(!hd)
 function watch(src,title){
  $('#movie').textContent=title+'　'+cut(src);cinema.showModal();sync()
- player.src=src+'.mp4';player.play().catch(()=>{})
+ if(film.hasAttribute('src')){resumeAt=film.currentTime;stopMedia(film)}
+ current=src;pendingTime=0;start(false)
 }
-cinema.onclose=()=>{player.pause();player.removeAttribute('src');player.load();sync()}
-panel.onclose=large.onclose=sync
+cinema.onclose=()=>{
+ revision++;message();stopMedia(player)
+ detach(document);observe(document);sync()
+}
+panel.onclose=()=>{detach(panel);sync()}
+large.onclose=sync
+
 function zoom(src){$('#large img').src=src;large.showModal();large.scrollTop=0;sync()}
 function change(i){
- $('#sheet').src=img([1,0,2][i]);$('#sheet').alt=['牧童','羊妖','分镜'][i]
+ detach($('#craft'));delete $('#sheet').dataset.src;$('#sheet').src=img([1,0,2][i]);$('#sheet').alt=['牧童','羊妖','分镜'][i]
  document.querySelectorAll('#switch button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
 }
 $('#sheet').onclick=()=>zoom($('#sheet').src)
 function render(type){
+ detach($('#cards'))
  $('#filter').innerHTML=['全部','导演作品','商业项目','视觉设计'].map(t=>`<button aria-pressed="${t===type}" onclick="render('${t}')">${t}</button>`).join('')
- $('#cards').innerHTML=data.map(([title,tag,role,note,src,time,ids],i)=>type==='全部'||tag===type?`<button class="card ${src}" onclick="detail(${i})"><div class="still"><u>${String(i+1).padStart(2,"0")}</u><img loading="lazy" src="${img(ids[0])}" alt=""><label>${src?'▶　'+(cut(src)?cut(src)+'　':'')+time:'项目档案 ↗'}</label></div><div class="row"><h3>${title}</h3><span>${note}</span></div>${role}</button>`:'').join('')
+ $('#cards').innerHTML=data.map(([title,tag,role,note,src,time,ids],i)=>type==='全部'||tag===type?`<button class="card ${src}" onclick="detail(${i})"><div class="still"><u>${String(i+1).padStart(2,"0")}</u><img data-src="${thumb(ids[0])}" alt=""><label>${src?'▶　'+(cut(src)?cut(src)+'　':'')+time:'项目档案 ↗'}</label></div><div class="row"><h3>${title}</h3><span>${note}</span></div>${role}</button>`:'').join('')
+ observe($('#cards'))
 }
 function detail(i){
+ detach(panel)
  const [title,tag,role,note,src,time,ids,a,b]=data[i]
- $('#story').innerHTML=`<div class="eyebrow">${tag}　 /　 ${note}</div><h2>${title}</h2><div class="split"><div><h3>${role}</h3><p>${a}</p><p>${b}</p></div>${src?`<button class="watch ${src}" onclick="watch('${src}','${title}')"><img src="${img(ids[0])}" alt=""><strong>▶　${cut(src)||'播放作品'}　${time}</strong></button>`:''}</div>${src==="palace"?'<div class="sequence">'+[160,161,162,163].map(i=>'<button onclick="zoom(this.firstChild.src)"><img alt="第27集镜头" src="img/'+i+'.webp"></button>').join("")+"</div>":""}${src==="alice"?aliceShots():'<div class="gallery '+src+'">'+ids.slice(src?1:0).map(n=>`<button onclick="zoom('${img(n)}')"><img alt="${title}作品细节" src="${img(n)}"></button>`).join('')+'</div>'}<button class="link"  onclick="detail(${(i+1)%data.length})">下一项目　${data[(i+1)%data.length][0]} →</button>`
+ $('#story').innerHTML=`<div class="eyebrow">${tag}　 /　 ${note}</div><h2>${title}</h2><div class="split"><div><h3>${role}</h3><p>${a}</p><p>${b}</p></div>${src?`<button class="watch ${src}" onclick="watch('${src}','${title}')"><img src="${thumb(ids[0])}" alt=""><strong>▶　${cut(src)||'播放作品'}　${time}</strong></button>`:''}</div>${src==="palace"?'<div class="sequence">'+[160,161,162,163].map(i=>'<button onclick="zoom(this.firstChild.dataset.src||this.firstChild.src)"><img alt="第27集镜头" data-src="img/'+i+'.webp"></button>').join("")+"</div>":""}${src==="alice"?aliceShots():'<div class="gallery '+src+'">'+ids.slice(src?1:0).map(n=>`<button onclick="zoom('${img(n)}')"><img alt="${title}作品细节" data-src="${img(n)}"></button>`).join('')+'</div>'}<button class="link"  onclick="detail(${(i+1)%data.length})">下一项目　${data[(i+1)%data.length][0]} →</button>`
  if(!panel.open)panel.showModal()
- panel.scrollTop=0;sync()
+ panel.scrollTop=0;sync();observe(panel)
 }
-render('全部')
+render('全部');observe($('#craft'))
 function aliceShots(){
- return [['第 3 集  /  粗剪镜头',[126,127,128]],['第 4 集  /  从动作切到反应',[121,122,123]],['角色与道具  /  团队参考图',[140,141,142]],['场景  /  教室、文具店与魔法花店',[143,144,145]]].map(([label,shots])=>`<section class="frames"><h3>${label}</h3><div>${shots.map(n=>`<button onclick="zoom(this.firstChild.src)"><img src="${img(n)}" alt="爱丽丝 · ${label}"></button>`).join('')}</div></section>`).join('')
+ return [['第 3 集  /  粗剪镜头',[126,127,128]],['第 4 集  /  从动作切到反应',[121,122,123]],['角色与道具  /  团队参考图',[140,141,142]],['场景  /  教室、文具店与魔法花店',[143,144,145]]].map(([label,shots])=>`<section class="frames"><h3>${label}</h3><div>${shots.map(n=>`<button onclick="zoom(this.firstChild.dataset.src||this.firstChild.src)"><img data-src="${img(n)}" alt="爱丽丝 · ${label}"></button>`).join('')}</div></section>`).join('')
 }
